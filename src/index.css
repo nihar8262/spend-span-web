@@ -1,0 +1,57 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@theme inline {
+  --font-sans: 'Geist Variable', sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-destructive: var(--destructive);
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+}
+
+:root {
+  font-family: 'Geist Variable', sans-serif;
+  color: #121927;
+  background: #f5f7fc;
+  font-synthesis: none;
+  --background: #ffffff;
+  --foreground: #121927;
+  --primary: #2457ee;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf0ff;
+  --secondary-foreground: #172c66;
+  --muted: #f0f3f9;
+  --muted-foreground: #637087;
+  --accent: #eaf0ff;
+  --accent-foreground: #172c66;
+  --border: #dce3f0;
+  --input: #dce3f0;
+  --ring: #4581ff;
+  --popover: #ffffff;
+  --popover-foreground: #121927;
+  --destructive: #b93b45;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; }
+button, input { font: inherit; }
+a { color: inherit; text-decoration: none; }
+button, a { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid #70afff; outline-offset: 3px; }
+::selection { background: #9dc1ff; color: #09142e; }
