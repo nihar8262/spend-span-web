@@ -96,6 +96,7 @@
 .latest-action .primary-action { background: #fff; color: #102659; box-shadow: none; }
 .latest-action .primary-action:hover { color: #fff; }
 .latest-action > small { color: #d2ddf7; font-size: 11px; line-height: 1.4; }
+.latest-action .installer-size { color: #fff; font-size: 15px; font-weight: 650; }
 .archive-top { display: flex; justify-content: space-between; align-items: end; gap: 30px; margin: 64px 0 21px; }
 .archive-top h3 { font-size: 25px; letter-spacing: -.045em; margin: 0 0 4px; }
 .archive-top p { color: #718097; margin: 0; font-size: 14px; }
@@ -154,6 +155,9 @@
 .document-header { justify-content: space-between; border-bottom: 1px solid #dbe3f1; background: #fff; }
 .document-header > a:last-child, .document-footer a { color: #315fd1; font-size: 14px; }
 .document-main { width: min(100% - 48px, 860px); margin: 0 auto; padding: 76px 0 110px; }
+.detail-back { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; margin-bottom: 30px; padding: 7px 11px; color: #2457df; background: #fff; border: 1px solid #d5e0f1; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; }
+.detail-back:hover { background: #eaf0ff; }
+.detail-back:focus-visible { outline: 3px solid #9cb9ff; outline-offset: 2px; }
 .document-main h1 { font-size: clamp(42px, 5vw, 66px); font-weight: 550; line-height: 1.08; letter-spacing: -.065em; margin: 0 0 18px; }
 .document-lead { color: #53627a; font-size: 18px; line-height: 1.6; max-width: 760px; }
 .document-meta { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 34px; }
@@ -169,6 +173,9 @@
 .detail-asset strong { font-size: 15px; }
 .detail-asset span { color: #69788f; font-size: 14px; margin-top: 4px; }
 .detail-asset a { text-decoration: none; }
+.document-panel .detail-download { min-height: 44px; padding: 10px 17px; background: #285bea; color: #fff; border-radius: 8px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.document-panel .detail-download:hover { background: #1748cb; color: #fff; }
+.document-panel .detail-download:focus-visible { outline: 3px solid #9cb9ff; outline-offset: 2px; }
 .document-muted { font-size: 14px !important; }
 .release-prose .release-bullet { padding-left: 15px; }
 .verify-panel summary { cursor: pointer; font-weight: 650; font-size: 18px; }

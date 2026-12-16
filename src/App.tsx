@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDownToLine, ArrowLeftRight, Check, Copy, Download, FileArchive, Laptop2, Menu, Search, ShieldCheck, Smartphone, Wifi, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeft, ArrowLeftRight, Check, Copy, Download, FileArchive, Laptop2, Menu, Search, ShieldCheck, Smartphone, Wifi, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import './App.css'
 
-type Asset = { name: string; url: string; size: number }
+type Asset = { name: string; url: string; size: number; downloads?: number }
 type Release = {
   version: string
   date: string
@@ -21,7 +21,7 @@ type GithubRelease = {
   body: string | null
   prerelease: boolean
   draft: boolean
-  assets: { name: string; browser_download_url: string; size: number }[]
+  assets: { name: string; browser_download_url: string; size: number; download_count: number }[]
 }
 
 const repo = (import.meta.env.VITE_GITHUB_REPO?.trim() || 'nihar8262/SpendSpan') as string
@@ -34,6 +34,7 @@ const fallback: Release[] = [{
   verified: false,
 }]
 const formatSize = (value: number) => value >= 1000000 ? (value / 1000000).toFixed(1) + ' MB' : value >= 1000 ? (value / 1000).toFixed(1) + ' KB' : value + ' B'
+const downloadLabel = (asset: Asset) => asset.downloads === undefined ? null : `${asset.downloads.toLocaleString()} GitHub download${asset.downloads === 1 ? '' : 's'}`
 const dateLabel = (value: string) => new Date(value + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 const releaseSummary = (notes: string) => notes.split('\n').map(line => line.trim()).find(line => line && !line.startsWith('#') && !line.startsWith('-')) || 'Read the release details.'
 const releasePath = (version: string) => '/releases/v' + encodeURIComponent(version)
@@ -91,7 +92,7 @@ function App() {
         date: (item.published_at || '').slice(0, 10),
         notes: item.body?.trim() || 'No release notes provided.',
         assets: item.assets.filter(asset => /\.(msi|exe|dmg|zip)$/i.test(asset.name)).map(asset => ({
-          name: asset.name, url: asset.browser_download_url, size: asset.size,
+          name: asset.name, url: asset.browser_download_url, size: asset.size, downloads: asset.download_count,
         })),
         prerelease: item.prerelease,
         verified: false,
@@ -100,7 +101,7 @@ function App() {
       setReleaseError(mapped.length ? '' : 'No published GitHub releases yet.')
     }).catch(error => {
       if (error.name !== 'AbortError') setReleaseError(error.message || 'Unable to load releases.')
-    }).finally(() => setLoading(false))
+    }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
   }, [])
 
@@ -120,8 +121,9 @@ function App() {
   const downloadStatus = downloadNotice && <div className="download-notice" role="status"><Check size={20} /><div><strong>Download requested</strong><p>{downloadNotice.name} · {formatSize(downloadNotice.size)}. Check your browser’s downloads. If it did not start, <a href={downloadNotice.url} onClick={() => beginDownload(downloadNotice)}>try again</a>.</p></div><button aria-label="Dismiss download message" onClick={() => setDownloadNotice(null)}><X size={18} /></button></div>
 
   if (path === '/privacy' || path === '/terms') return <LegalPage kind={path === '/privacy' ? 'privacy' : 'terms'} />
-  if (detailVersion) return <div className="document-shell"><header className="document-header"><Logo /><a href="/#releases">All releases</a></header><main className="document-main">
-    {detailedRelease ? <><p className="section-kicker">RELEASE DETAILS</p><h1>SendSpan {detailedRelease.version}</h1><p className="document-lead">{releaseSummary(detailedRelease.notes)}</p><div className="document-meta"><span>{detailedRelease.date ? dateLabel(detailedRelease.date) : 'Date pending'}</span><span>{detailedRelease.prerelease ? 'Test build' : 'Public release'}</span><span>Windows x64</span></div><div className="document-panel"><h2>Download</h2>{detailedRelease.assets.length ? detailedRelease.assets.map(asset => <div className="detail-asset" key={asset.name}><div><strong>{asset.name}</strong><span>{formatSize(asset.size)} · Windows x64</span></div><Button nativeButton={false} render={<a href={asset.url} onClick={() => beginDownload(asset)} />}>Download <Download size={17} /></Button></div>) : <p>No installer asset is available for this release.</p>}{downloadStatus}<p className="document-muted">This installer is unsigned and requires Microsoft Edge WebView2 Runtime. Automatic updates are not enabled.</p></div><section className="document-panel"><h2>What changed</h2><div className="release-prose">{detailedRelease.notes.split('\n').filter(Boolean).map((line, index) => line.startsWith('#') ? <h3 key={index}>{line.replace(/^#+\s*/, '')}</h3> : line.startsWith('- ') ? <p key={index} className="release-bullet">• {line.slice(2)}</p> : <p key={index}>{line}</p>)}</div></section><details className="document-panel verify-panel"><summary>Verify download</summary><p>Advanced users can compare the installer’s SHA-256 with the published value.</p>{checksumByVersion[detailedRelease.version] ? <div className="checksum"><code>{checksumByVersion[detailedRelease.version]}</code><button aria-label="Copy SHA-256 checksum" onClick={async () => { await navigator.clipboard.writeText(checksumByVersion[detailedRelease.version]); setCopied(true) }}>{copied ? 'Copied' : <><Copy size={16} /> Copy</>}</button></div> : <p>See the GitHub Release for verification details.</p>}</details></> : loading ? <p>Loading release…</p> : <><h1>Release not found</h1><p>Check the version or return to the release archive.</p></>}
+  if (detailVersion) return <div className="document-shell"><header className="document-header"><Logo /></header><main className="document-main">
+    <a className="detail-back" href="/#releases"><ArrowLeft size={17} /> Back to releases</a>
+    {detailedRelease ? <><p className="section-kicker">RELEASE DETAILS</p><h1>SendSpan {detailedRelease.version}</h1><p className="document-lead">{releaseSummary(detailedRelease.notes)}</p><div className="document-meta"><span>{detailedRelease.date ? dateLabel(detailedRelease.date) : 'Date pending'}</span><span>{detailedRelease.prerelease ? 'Test build' : 'Public release'}</span><span>Windows x64</span></div><div className="document-panel"><h2>Download</h2>{detailedRelease.assets.length ? detailedRelease.assets.map(asset => <div className="detail-asset" key={asset.name}><div><strong>{asset.name}</strong><span>{formatSize(asset.size)} · Windows x64</span>{downloadLabel(asset) && <span>{downloadLabel(asset)}</span>}</div><Button className="detail-download" nativeButton={false} render={<a href={asset.url} onClick={() => beginDownload(asset)} />}>Download for Windows <Download size={17} /></Button></div>) : <p>No installer asset is available for this release.</p>}{downloadStatus}<p className="document-muted">This installer is unsigned and requires Microsoft Edge WebView2 Runtime. Automatic updates are not enabled.</p></div><section className="document-panel"><h2>What changed</h2><div className="release-prose">{detailedRelease.notes.split('\n').filter(Boolean).map((line, index) => line.startsWith('#') ? <h3 key={index}>{line.replace(/^#+\s*/, '')}</h3> : line.startsWith('- ') ? <p key={index} className="release-bullet">• {line.slice(2)}</p> : <p key={index}>{line}</p>)}</div></section><details className="document-panel verify-panel"><summary>Verify download</summary><p>Advanced users can compare the installer’s SHA-256 with the published value.</p>{checksumByVersion[detailedRelease.version] ? <div className="checksum"><code>{checksumByVersion[detailedRelease.version]}</code><button aria-label="Copy SHA-256 checksum" onClick={async () => { await navigator.clipboard.writeText(checksumByVersion[detailedRelease.version]); setCopied(true) }}>{copied ? 'Copied' : <><Copy size={16} /> Copy</>}</button></div> : <p>See the GitHub Release for verification details.</p>}</details></> : loading ? <p>Loading release…</p> : <><h1>Release not found</h1><p>Check the version or return to the release archive.</p></>}
   </main><footer className="document-footer"><a href="/">Home</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></footer></div>
 
   return <div id="top" className="site-shell">
@@ -177,12 +179,12 @@ function App() {
         <div className="section-heading release-heading"><div><p className="section-kicker">DOWNLOAD CENTER</p><h2>Every release.<br /><span>One place.</span></h2></div><p>Find the newest Windows build, read what changed, and browse earlier versions. Availability reflects published GitHub releases.</p></div>
         <div className="latest-card">
           <div className="latest-copy"><Badge variant="secondary">LATEST AVAILABLE</Badge><h3>SendSpan {latest?.version || '—'}</h3><p>{latest ? releaseSummary(latest.notes) : 'Release details will appear here.'}</p><div className="latest-meta"><span>Windows x64</span><span>{latest?.date ? dateLabel(latest.date) : 'Date pending'}</span><span>{latest?.prerelease ? 'Test build' : 'Public release'}</span></div>{latest && <a className="release-detail-link" href={releasePath(latest.version)}>View release details</a>}</div>
-          <div className="latest-action">{latestInstaller ? <Button size="lg" className="primary-action" nativeButton={false} render={<a href={latestInstaller.url} onClick={() => beginDownload(latestInstaller)} />}>Download for Windows <Download /></Button> : <Button size="lg" disabled>Installer not published yet</Button>}<small>{latestInstaller ? latestInstaller.name + ' · ' + formatSize(latestInstaller.size) : 'No installer asset available.'}</small></div>
+          <div className="latest-action">{latestInstaller ? <Button size="lg" className="primary-action" nativeButton={false} render={<a href={latestInstaller.url} onClick={() => beginDownload(latestInstaller)} />}>Download for Windows <Download /></Button> : <Button size="lg" disabled>Installer not published yet</Button>}{latestInstaller ? <><strong className="installer-size">{formatSize(latestInstaller.size)} installer</strong><small>{loading ? 'Loading GitHub downloads…' : downloadLabel(latestInstaller) || 'GitHub count temporarily unavailable'} · {latestInstaller.name}</small></> : <small>No installer asset available.</small>}</div>
         </div>
         {downloadStatus}
         <div className="archive-top"><div><h3>Version archive</h3><p>Previously published builds and release notes</p></div><div className="archive-tools"><div className="search-wrap"><Search size={17} /><Input aria-label="Search releases" placeholder="Search versions or notes" value={query} onChange={event => setQuery(event.target.value)} /></div><Select value={channel} onValueChange={value => setChannel(value || 'all')}><SelectTrigger aria-label="Filter release channel"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All builds</SelectItem><SelectItem value="stable">Stable</SelectItem><SelectItem value="test">Test builds</SelectItem></SelectContent></Select></div></div>
         {releaseError && <p className="release-notice" role="status">{releaseError} Showing local release information.</p>}
-        {loading ? <p className="empty-results">Loading releases…</p> : visible.length ? <div className="release-list">{visible.map(release => <article className="release-row" key={release.version}><div className="release-version"><span className="version-icon"><Download size={18} /></span><div><a href={releasePath(release.version)}><strong>Version {release.version}</strong></a><small>{release.date ? dateLabel(release.date) : 'Date pending'}</small></div></div><p>{releaseSummary(release.notes).slice(0, 160)}</p><div className="release-status"><Badge variant="outline">{release.prerelease ? 'Test build' : 'Public release'}</Badge>{release.assets.length ? <a href={release.assets[0].url} onClick={() => beginDownload(release.assets[0])} aria-label={'Download version ' + release.version}><Download size={17} /></a> : <span className="unavailable">No asset</span>}</div></article>)}</div> : <p className="empty-results">No releases match that search.</p>}
+        {loading ? <p className="empty-results">Loading releases…</p> : visible.length ? <div className="release-list">{visible.map(release => <article className="release-row" key={release.version}><div className="release-version"><span className="version-icon"><Download size={18} /></span><div><a href={releasePath(release.version)}><strong>Version {release.version}</strong></a><small>{release.date ? dateLabel(release.date) : 'Date pending'}</small>{release.assets[0] && <small>{formatSize(release.assets[0].size)}{downloadLabel(release.assets[0]) ? ' · ' + downloadLabel(release.assets[0]) : ''}</small>}</div></div><p>{releaseSummary(release.notes).slice(0, 160)}</p><div className="release-status"><Badge variant="outline">{release.prerelease ? 'Test build' : 'Public release'}</Badge>{release.assets.length ? <a href={release.assets[0].url} onClick={() => beginDownload(release.assets[0])} aria-label={'Download version ' + release.version}><Download size={17} /></a> : <span className="unavailable">No asset</span>}</div></article>)}</div> : <p className="empty-results">No releases match that search.</p>}
         <p className="archive-caveat">Older versions are listed for reference. A v0.1.15-to-v0.1.12 transfer was reported as working, but general mixed-version compatibility is not guaranteed.</p>
       </div>
     </section>
